@@ -11,7 +11,7 @@ logger = logging.getLogger(__name__)
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 KANAL_URL = "https://t.me/bikuponcoo"
 
-# Kategoriler ve kuponlar (senin verdiğin liste)
+# Kategoriler ve kuponlar
 KATEGORILER = {
     "yemek": {
         "isim": "🍔 Yemek",
@@ -92,38 +92,17 @@ async def ana_menu_don(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def noop(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.callback_query.answer()
 
-# Sağlık kontrolü için basit web sunucusu (Render'ın uyumasını engellemek için UptimeRobot buraya ping atacak)
-from http.server import BaseHTTPRequestHandler, HTTPServer
-import threading
-
-class HealthCheckHandler(BaseHTTPRequestHandler):
-    def do_GET(self):
-        self.send_response(200)
-        self.end_headers()
-        self.wfile.write(b"OK")
-
-def run_health_server():
-    port = int(os.environ.get("PORT", 10000))
-    server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
-    server.serve_forever()
-
 def main():
-    # Sağlık sunucusunu ayrı bir thread'de başlat
-    threading.Thread(target=run_health_server, daemon=True).start()
-    
-    # Bot uygulamasını oluştur
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(kategori_sec, pattern="^kat_"))
     app.add_handler(CallbackQueryHandler(ana_menu_don, pattern="^ana_menu$"))
     app.add_handler(CallbackQueryHandler(noop, pattern="^noop$"))
-    
-    # Render için WEBHOOK modunda çalıştır
+
     PORT = int(os.environ.get("PORT", 10000))
     RENDER_EXTERNAL_URL = os.environ.get("RENDER_EXTERNAL_URL")
-    
+
     if RENDER_EXTERNAL_URL:
-        # Render ortamında Webhook ile çalıştır
         webhook_url = f"{RENDER_EXTERNAL_URL}/{BOT_TOKEN}"
         logger.info(f"Webhook modunda başlatılıyor: {webhook_url}")
         app.run_webhook(
@@ -131,10 +110,9 @@ def main():
             port=PORT,
             url_path=BOT_TOKEN,
             webhook_url=webhook_url,
-            drop_pending_updates=True
+            drop_pending_updates=True,
         )
     else:
-        # Yerel test için Polling
         logger.info("Polling modunda başlatılıyor (yerel test).")
         app.run_polling()
 
